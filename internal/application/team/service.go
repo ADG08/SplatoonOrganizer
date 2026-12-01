@@ -181,6 +181,38 @@ func (s *Service) SetGuildActive(ctx context.Context, guildID string, active boo
 	return len(ids) > 0, nil
 }
 
+// ForgetChannel takes a channel deleted from the guild off its teams, which need another
+// one to publish again, and returns those teams.
+func (s *Service) ForgetChannel(ctx context.Context, guildID, channelID string) ([]*team.Team, error) {
+	return s.clear(ctx, func() ([]int64, error) { return s.repo.ClearChannel(ctx, guildID, channelID) })
+}
+
+// ForgetRole takes a role deleted from the guild off its teams, which then mention
+// nobody, and returns those teams.
+func (s *Service) ForgetRole(ctx context.Context, guildID, roleID string) ([]*team.Team, error) {
+	return s.clear(ctx, func() ([]int64, error) { return s.repo.ClearRole(ctx, guildID, roleID) })
+}
+
+// clear saves a change of several teams, then caches and returns them as they now are.
+func (s *Service) clear(ctx context.Context, write func() ([]int64, error)) ([]*team.Team, error) {
+	s.writes.Lock()
+	defer s.writes.Unlock()
+	ids, err := write()
+	if err != nil {
+		return nil, err
+	}
+	teams := make([]*team.Team, 0, len(ids))
+	for _, id := range ids {
+		if err := s.recache(ctx, id); err != nil {
+			return teams, err
+		}
+		cached, _ := s.cache.Load(id)
+		t := cached.(team.Team)
+		teams = append(teams, &t)
+	}
+	return teams, nil
+}
+
 // SetRole updates the role to ping for a team.
 func (s *Service) SetRole(ctx context.Context, id int64, roleID string) error {
 	return s.update(ctx, id, func() error { return s.repo.SetRole(ctx, id, roleID) })

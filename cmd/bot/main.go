@@ -123,9 +123,11 @@ func run(logs *logwebhook.Handler) error {
 		}
 		return ""
 	})
-	membership := handlers.NewGuildMembership(teamSvc, welcome)
+	membership := handlers.NewGuildMembership(teamSvc, availSvc, welcome)
 	b.Session().AddHandler(membership.OnGuildCreate)
 	b.Session().AddHandler(membership.OnGuildDelete)
+	b.Session().AddHandler(membership.OnChannelDelete)
+	b.Session().AddHandler(membership.OnGuildRoleDelete)
 	if err := b.Open(); err != nil {
 		return err
 	}

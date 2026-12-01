@@ -211,12 +211,16 @@ Les commandes slash sont globales : il suffit d'inviter le bot (voir [Ajouter le
 Une équipe passe **en pause** (plus aucune publication) quand :
 
 - le bot est retiré du serveur (toutes ses équipes) ;
-- Discord répond que le salon n'existe plus ou que le bot n'y a plus accès (permissions retirées).
+- Discord répond que le bot n'a plus accès au salon (permissions retirées).
 
 Ses réglages sont gardés. Elle redevient **active** quand :
 
 - le bot est ajouté de nouveau au serveur (ou le retrouve en redémarrant) ;
 - un admin choisit à nouveau le salon dans `/help` → **📢 Salon et rôle**, ou réussit **📤 Publier maintenant** ; le panneau signale un salon en pause par un ⚠️.
+
+### Salon ou rôle supprimé
+
+Quand le salon d'une équipe est supprimé, le bot le retire tout de suite de l'équipe : elle repasse « à configurer » (🛠️ `1/2`) jusqu'à ce qu'un admin lui en choisisse un autre dans `/help`, et le bot prévient les admins par un message dans le salon système du serveur, sans mentionner personne. Un rôle supprimé est retiré des équipes qui le mentionnaient. Les suppressions faites pendant que le bot était arrêté sont rattrapées à son démarrage.
 
 ### Passage à plusieurs équipes
 

@@ -61,6 +61,17 @@ func (q *Queries) DeleteWeekUnavailable(ctx context.Context, arg DeleteWeekUnava
 	return err
 }
 
+const deleteWeeklyMessagesIn = `-- name: DeleteWeeklyMessagesIn :exec
+DELETE FROM weekly_messages
+WHERE channel_id = $1
+`
+
+// The channel was deleted, with the weekly messages posted in it.
+func (q *Queries) DeleteWeeklyMessagesIn(ctx context.Context, channelID string) error {
+	_, err := q.db.Exec(ctx, deleteWeeklyMessagesIn, channelID)
+	return err
+}
+
 const getAvailabilityCounts = `-- name: GetAvailabilityCounts :many
 SELECT day_index, slot_index, COUNT(*) AS count
 FROM dispos

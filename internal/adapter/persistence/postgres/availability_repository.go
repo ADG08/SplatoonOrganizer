@@ -50,6 +50,13 @@ func (r *AvailabilityRepository) SetWeeklyMessage(ctx context.Context, teamID in
 	return nil
 }
 
+func (r *AvailabilityRepository) DeleteWeeklyMessagesIn(ctx context.Context, channelID string) error {
+	if err := r.queries.DeleteWeeklyMessagesIn(ctx, channelID); err != nil {
+		return fmt.Errorf("delete weekly messages: %w", err)
+	}
+	return nil
+}
+
 func (r *AvailabilityRepository) UserAvailability(ctx context.Context, teamID int64, week availability.WeekKey, userID string) (map[int]map[int]bool, error) {
 	rows, err := r.queries.GetUserAvailability(ctx, db.GetUserAvailabilityParams{
 		TeamID: teamID,

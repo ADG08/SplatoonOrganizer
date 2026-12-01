@@ -131,6 +131,7 @@ type Messages struct {
 	NoRole          string
 	PausedTitle     string
 	PausedHint      string
+	ChannelDeleted  string // %s team
 	BtnEdit         string
 	BtnSupport      string
 	ConfigSaved     string
@@ -345,6 +346,7 @@ var fr = Messages{
 	NoRole:          "aucun",
 	PausedTitle:     "⏸️ Publication en pause",
 	PausedHint:      "Le bot ne peut plus publier dans ce salon. Vérifie ses permissions, puis choisis à nouveau le salon.",
+	ChannelDeleted:  "⚠️ Le salon de l'équipe **%s** a été supprimé : elle ne publie plus son message de la semaine. Choisis-lui un nouveau salon avec `/help`.",
 	BtnEdit:         "✏️ Modifier",
 	BtnSupport:      "💸 Soutenir le bot",
 	ConfigSaved:     "Configuration enregistrée.",
@@ -552,6 +554,7 @@ var en = Messages{
 	NoRole:          "none",
 	PausedTitle:     "⏸️ Posting paused",
 	PausedHint:      "The bot can no longer post in this channel. Check its permissions, then pick the channel again.",
+	ChannelDeleted:  "⚠️ Team **%s**'s channel was deleted: it no longer posts its weekly message. Pick it a new channel with `/help`.",
 	BtnEdit:         "✏️ Edit",
 	BtnSupport:      "💸 Support the bot",
 	ConfigSaved:     "Settings saved.",

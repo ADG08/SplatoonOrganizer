@@ -299,6 +299,50 @@ func TestTeamRepository(t *testing.T) {
 	}
 }
 
+// A channel or role deleted from a guild leaves its teams, and only the guild's.
+func TestForgetDeletedChannelAndRole(t *testing.T) {
+	ctx := t.Context()
+	pool := testPool(t)
+	teams, avail := NewTeamRepository(pool), NewAvailabilityRepository(pool)
+	a, err := teams.Create(ctx, "g1", "A", i18n.FR)
+	must(t, err)
+	b, err := teams.Create(ctx, "g1", "B", i18n.FR)
+	must(t, err)
+	other, err := teams.Create(ctx, "g2", "C", i18n.FR)
+	must(t, err)
+	must(t, teams.SetChannel(ctx, a.ID, "c1"))
+	must(t, teams.SetRole(ctx, a.ID, "r1"))
+	must(t, teams.SetChannel(ctx, b.ID, "c2"))
+	must(t, teams.SetRole(ctx, b.ID, "r1"))
+	must(t, teams.SetChannel(ctx, other.ID, "c1"))
+	const week = availability.WeekKey("2026-W48")
+	must(t, avail.SetWeeklyMessage(ctx, a.ID, availability.WeeklyMessage{Week: week, ChannelID: "c1", MessageID: "m1"}))
+	must(t, avail.SetWeeklyMessage(ctx, b.ID, availability.WeeklyMessage{Week: week, ChannelID: "c2", MessageID: "m2"}))
+
+	ids, err := teams.ClearChannel(ctx, "g1", "c1")
+	must(t, err)
+	if len(ids) != 1 || ids[0] != a.ID {
+		t.Errorf("teams that lost c1: %v", ids)
+	}
+	if got, _ := teams.Get(ctx, a.ID); got.ChannelID != "" || got.RoleID != "r1" {
+		t.Errorf("A after its channel was deleted: %+v", got)
+	}
+	if got, _ := teams.Get(ctx, other.ID); got.ChannelID != "c1" {
+		t.Errorf("another guild's team lost its channel: %+v", got)
+	}
+	if ids, _ := teams.ClearRole(ctx, "g1", "r1"); len(ids) != 2 {
+		t.Errorf("teams that lost r1: %v", ids)
+	}
+
+	must(t, avail.DeleteWeeklyMessagesIn(ctx, "c1"))
+	if msg, _ := avail.WeeklyMessage(ctx, a.ID); msg != nil {
+		t.Errorf("message of the deleted channel: %+v", msg)
+	}
+	if msg, _ := avail.WeeklyMessage(ctx, b.ID); msg == nil || msg.MessageID != "m2" {
+		t.Errorf("message of another channel: %+v", msg)
+	}
+}
+
 func TestGuildRepository(t *testing.T) {
 	ctx := t.Context()
 	repo := NewGuildRepository(testPool(t))

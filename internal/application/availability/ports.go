@@ -12,6 +12,8 @@ type Repository interface {
 	// WeeklyMessage returns the team's latest weekly message, or nil when there is none.
 	WeeklyMessage(ctx context.Context, teamID int64) (*availability.WeeklyMessage, error)
 	SetWeeklyMessage(ctx context.Context, teamID int64, msg availability.WeeklyMessage) error
+	// DeleteWeeklyMessagesIn forgets the weekly messages posted in a channel.
+	DeleteWeeklyMessagesIn(ctx context.Context, channelID string) error
 
 	UserAvailability(ctx context.Context, teamID int64, week availability.WeekKey, userID string) (map[int]map[int]bool, error)
 	// SetDayAvailability replaces the member's slots of a day; selecting at least one slot

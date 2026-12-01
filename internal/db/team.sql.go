@@ -11,6 +11,72 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const clearTeamsChannel = `-- name: ClearTeamsChannel :many
+UPDATE teams
+SET channel_id = NULL
+WHERE guild_id = $1 AND channel_id = $2
+RETURNING id
+`
+
+type ClearTeamsChannelParams struct {
+	GuildID   string      `json:"guild_id"`
+	ChannelID pgtype.Text `json:"channel_id"`
+}
+
+// The channel was deleted: the guild's teams posting there need another one.
+func (q *Queries) ClearTeamsChannel(ctx context.Context, arg ClearTeamsChannelParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, clearTeamsChannel, arg.GuildID, arg.ChannelID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const clearTeamsRole = `-- name: ClearTeamsRole :many
+UPDATE teams
+SET role_id = NULL
+WHERE guild_id = $1 AND role_id = $2
+RETURNING id
+`
+
+type ClearTeamsRoleParams struct {
+	GuildID string      `json:"guild_id"`
+	RoleID  pgtype.Text `json:"role_id"`
+}
+
+// The role was deleted: the guild's teams mentioning it mention nobody anymore.
+func (q *Queries) ClearTeamsRole(ctx context.Context, arg ClearTeamsRoleParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, clearTeamsRole, arg.GuildID, arg.RoleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createTeam = `-- name: CreateTeam :one
 INSERT INTO teams (guild_id, name, language)
 VALUES ($1, $2, $3)

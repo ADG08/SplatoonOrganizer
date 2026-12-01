@@ -169,6 +169,22 @@ func (h *WelcomeHandler) Forget(guildID string) {
 	}
 }
 
+// ChannelGone forgets the guild's welcome message when gone reports its channel deleted:
+// it can't be updated anymore.
+func (h *WelcomeHandler) ChannelGone(ctx context.Context, guildID string, gone func(channelID string) bool) {
+	g, err := h.guilds.Get(ctx, guildID)
+	if err != nil {
+		slog.ErrorContext(ctx, "welcome: get guild", "guild", guildID, "err", err)
+		return
+	}
+	if g.Welcome == nil || !gone(g.Welcome.ChannelID) {
+		return
+	}
+	if err := h.guilds.ForgetWelcome(ctx, guildID); err != nil {
+		slog.ErrorContext(ctx, "welcome: forget message", "guild", guildID, "err", err)
+	}
+}
+
 // Refresh updates the welcome message's checklist (best-effort), in the background: it
 // doesn't hold the answer of the interaction that changed the setup.
 func (h *WelcomeHandler) Refresh(s *discordgo.Session, guildID string) {
