@@ -81,3 +81,17 @@ WHERE id = $1;
 UPDATE teams
 SET full_at = $2
 WHERE id = $1;
+
+-- name: ClearTeamsChannel :many
+-- The channel was deleted: the guild's teams posting there need another one.
+UPDATE teams
+SET channel_id = NULL
+WHERE guild_id = $1 AND channel_id = $2
+RETURNING id;
+
+-- name: ClearTeamsRole :many
+-- The role was deleted: the guild's teams mentioning it mention nobody anymore.
+UPDATE teams
+SET role_id = NULL
+WHERE guild_id = $1 AND role_id = $2
+RETURNING id;

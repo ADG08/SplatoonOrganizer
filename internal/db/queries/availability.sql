@@ -11,6 +11,11 @@ SET week       = EXCLUDED.week,
     channel_id = EXCLUDED.channel_id,
     message_id = EXCLUDED.message_id;
 
+-- name: DeleteWeeklyMessagesIn :exec
+-- The channel was deleted, with the weekly messages posted in it.
+DELETE FROM weekly_messages
+WHERE channel_id = $1;
+
 -- name: GetUserAvailability :many
 SELECT day_index, slot_index
 FROM dispos

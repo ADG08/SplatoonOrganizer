@@ -112,6 +112,38 @@ func (r *fakeRepo) SetGuildActive(_ context.Context, guildID string, active bool
 	}
 	return changed, nil
 }
+func (r *fakeRepo) ClearChannel(_ context.Context, guildID, channelID string) ([]int64, error) {
+	return r.clear(guildID, func(t *team.Team) bool {
+		if t.ChannelID != channelID {
+			return false
+		}
+		t.ChannelID = ""
+		return true
+	})
+}
+func (r *fakeRepo) ClearRole(_ context.Context, guildID, roleID string) ([]int64, error) {
+	return r.clear(guildID, func(t *team.Team) bool {
+		if t.RoleID != roleID {
+			return false
+		}
+		t.RoleID = ""
+		return true
+	})
+}
+
+// clear changes the guild's teams that change accepts, and returns their IDs.
+func (r *fakeRepo) clear(guildID string, change func(*team.Team) bool) ([]int64, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var changed []int64
+	for id, t := range r.teams {
+		if t.GuildID == guildID && change(&t) {
+			r.teams[id] = t
+			changed = append(changed, id)
+		}
+	}
+	return changed, nil
+}
 func (r *fakeRepo) SetTimezone(_ context.Context, id int64, loc *time.Location) error {
 	return r.set(id, func(t *team.Team) { t.Location = loc })
 }
@@ -225,5 +257,40 @@ func TestDeleteForgetsTeam(t *testing.T) {
 	}
 	if _, err := svc.Get(ctx, 1); !errors.Is(err, team.ErrNotFound) {
 		t.Errorf("deleted team: %v", err)
+	}
+}
+
+// A deleted channel or role leaves the guild's teams, cached ones included, and only those.
+func TestForgetChannelAndRole(t *testing.T) {
+	svc := NewService(newFakeRepo(
+		team.Team{ID: 1, GuildID: "g1", ChannelID: "c1", RoleID: "r1"},
+		team.Team{ID: 2, GuildID: "g1", ChannelID: "c2", RoleID: "r1"},
+		team.Team{ID: 3, GuildID: "g2", ChannelID: "c1", RoleID: "r1"}, // same IDs, other guild: can't happen, but stays
+	))
+	ctx := t.Context()
+	if _, err := svc.Get(ctx, 1); err != nil { // cached
+		t.Fatal(err)
+	}
+
+	gone, err := svc.ForgetChannel(ctx, "g1", "c1")
+	if err != nil || len(gone) != 1 || gone[0].ID != 1 || gone[0].ChannelID != "" {
+		t.Fatalf("teams that lost c1: %+v, %v", gone, err)
+	}
+	if got, _ := svc.Get(ctx, 1); got.ChannelID != "" || got.IsComplete() {
+		t.Errorf("cached team still has its channel: %+v", got)
+	}
+	if got, _ := svc.Get(ctx, 3); got.ChannelID != "c1" {
+		t.Errorf("another guild's team lost its channel: %+v", got)
+	}
+
+	gone, err = svc.ForgetRole(ctx, "g1", "r1")
+	if err != nil || len(gone) != 2 {
+		t.Fatalf("teams that lost r1: %+v, %v", gone, err)
+	}
+	if got, _ := svc.Get(ctx, 2); got.RoleID != "" || got.ChannelID != "c2" {
+		t.Errorf("team 2 after its role was deleted: %+v", got)
+	}
+	if gone, _ := svc.ForgetChannel(ctx, "g1", "c-unknown"); len(gone) != 0 {
+		t.Errorf("a channel no team uses: %+v", gone)
 	}
 }

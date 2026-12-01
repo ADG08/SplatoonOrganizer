@@ -100,6 +100,11 @@ func (s *Service) SetWeeklyMessage(ctx context.Context, teamID int64, msg availa
 	return s.repo.SetWeeklyMessage(ctx, teamID, msg)
 }
 
+// ForgetWeeklyMessages forgets the weekly messages of a deleted channel, gone with it.
+func (s *Service) ForgetWeeklyMessages(ctx context.Context, channelID string) error {
+	return s.repo.DeleteWeeklyMessagesIn(ctx, channelID)
+}
+
 // AvailabilitySummary returns availability counts per slot for a week.
 func (s *Service) AvailabilitySummary(ctx context.Context, teamID int64, week availability.WeekKey) ([]availability.SlotCount, error) {
 	return s.repo.AvailabilityCounts(ctx, teamID, week)

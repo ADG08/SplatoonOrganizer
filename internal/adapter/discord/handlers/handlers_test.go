@@ -217,3 +217,27 @@ func TestCountryPicker(t *testing.T) {
 		}
 	}
 }
+
+// On startup, the channels and roles deleted while the bot was away are found once each.
+func TestDeletedWhileAway(t *testing.T) {
+	guild := &discordgo.Guild{
+		Channels: []*discordgo.Channel{{ID: "c1"}},
+		Roles:    []*discordgo.Role{{ID: "everyone"}, {ID: "r1"}},
+	}
+	teams := []*team.Team{
+		{ChannelID: "c1", RoleID: "r1"}, // still there
+		{ChannelID: "c-gone", RoleID: "r-gone"},
+		{ChannelID: "c-gone"}, // the same channel, handled once
+		{},                    // nothing set up
+	}
+	channels, roles, known := deletedWhileAway(guild, teams)
+	if !known || strings.Join(channels, ",") != "c-gone" || strings.Join(roles, ",") != "r-gone" {
+		t.Errorf("deleted: channels %v, roles %v, known %v", channels, roles, known)
+	}
+	// A guild unavailable during an outage, or without its channels, tells nothing.
+	for _, g := range []*discordgo.Guild{{Unavailable: true}, {Roles: guild.Roles}} {
+		if channels, roles, known := deletedWhileAway(g, teams); known || channels != nil || roles != nil {
+			t.Errorf("%+v: %v, %v, %v", g, channels, roles, known)
+		}
+	}
+}

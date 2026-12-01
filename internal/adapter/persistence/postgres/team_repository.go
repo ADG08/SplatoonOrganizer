@@ -198,6 +198,20 @@ func (r *TeamRepository) SetGuildActive(ctx context.Context, guildID string, act
 	return r.queries.SetGuildTeamsActive(ctx, db.SetGuildTeamsActiveParams{GuildID: guildID, Active: active})
 }
 
+func (r *TeamRepository) ClearChannel(ctx context.Context, guildID, channelID string) ([]int64, error) {
+	return r.queries.ClearTeamsChannel(ctx, db.ClearTeamsChannelParams{
+		GuildID:   guildID,
+		ChannelID: pgtype.Text{String: channelID, Valid: true},
+	})
+}
+
+func (r *TeamRepository) ClearRole(ctx context.Context, guildID, roleID string) ([]int64, error) {
+	return r.queries.ClearTeamsRole(ctx, db.ClearTeamsRoleParams{
+		GuildID: guildID,
+		RoleID:  pgtype.Text{String: roleID, Valid: true},
+	})
+}
+
 func (r *TeamRepository) SetChannel(ctx context.Context, id int64, channelID string) error {
 	return r.queries.SetTeamChannel(ctx, db.SetTeamChannelParams{
 		ID:        id,

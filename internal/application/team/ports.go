@@ -26,6 +26,10 @@ type Repository interface {
 	// SetGuildActive changes every team of the guild, and returns the ones that changed.
 	SetGuildActive(ctx context.Context, guildID string, active bool) ([]int64, error)
 	SetRole(ctx context.Context, id int64, roleID string) error
+	// ClearChannel takes a deleted channel off the guild's teams, and returns the ones it was on.
+	ClearChannel(ctx context.Context, guildID, channelID string) ([]int64, error)
+	// ClearRole takes a deleted role off the guild's teams, and returns the ones it was on.
+	ClearRole(ctx context.Context, guildID, roleID string) ([]int64, error)
 	SetMessageSettings(ctx context.Context, id int64, layout availability.Layout, display team.Display, lang i18n.Lang) error
 	SetSchedule(ctx context.Context, id int64, schedule availability.Schedule) error
 	SetTimezone(ctx context.Context, id int64, loc *time.Location) error
