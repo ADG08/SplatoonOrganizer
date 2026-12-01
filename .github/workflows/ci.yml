@@ -104,4 +104,5 @@ jobs:
             echo "::notice::COOLIFY_WEBHOOK or COOLIFY_TOKEN is not set: nothing deployed."
             exit 0
           fi
-          curl --fail-with-body -sS "$COOLIFY_WEBHOOK" -H "Authorization: Bearer $COOLIFY_TOKEN"
+          # Coolify's deploy endpoint only takes POST: a GET gets a 405.
+          curl --fail-with-body -sS -X POST "$COOLIFY_WEBHOOK" -H "Authorization: Bearer $COOLIFY_TOKEN"
